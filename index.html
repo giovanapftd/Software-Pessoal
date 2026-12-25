@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meu Dia</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Hoje</h1>
+    <p id="data-hoje"></p>
+
+    <form id="formulario">
+      <input id="titulo" aria-label="Título" placeholder="O que você precisa fazer?" required>
+      <select id="tipo" aria-label="Tipo">
+        <option value="Tarefa">Tarefa</option>
+        <option value="Estudo">Estudo</option>
+      </select>
+      <input id="data" type="date" aria-label="Data" required>
+      <button>Adicionar</button>
+    </form>
+
+    <p id="vazio">Nada para hoje. Adicione o primeiro item acima.</p>
+    <ul id="lista"></ul>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
