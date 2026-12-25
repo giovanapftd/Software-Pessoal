@@ -4,25 +4,27 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Meu Dia</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <main>
-    <h1>Hoje</h1>
+    <h1>Meu Dia</h1>
     <p id="data-hoje"></p>
+    <nav id="catalogo" aria-label="Categorias"></nav>
 
-    <form id="formulario">
-      <input id="titulo" aria-label="Título" placeholder="O que você precisa fazer?" required>
-      <select id="tipo" aria-label="Tipo">
-        <option value="Tarefa">Tarefa</option>
-        <option value="Estudo">Estudo</option>
-      </select>
-      <input id="data" type="date" aria-label="Data" required>
-      <button>Adicionar</button>
-    </form>
-
-    <p id="vazio">Nada para hoje. Adicione o primeiro item acima.</p>
-    <ul id="lista"></ul>
+    <section id="painel">
+      <h2 id="nome"></h2>
+      <p id="resumo"></p>
+      <form id="formulario">
+        <input id="titulo" aria-label="Descrição" required>
+        <input id="valor" type="number" step="0.01" aria-label="Valor (negativo para gasto)" placeholder="Valor (gasto com -)">
+        <input id="data" type="date" aria-label="Data">
+        <button>Adicionar</button>
+      </form>
+      <input id="busca" type="search" aria-label="Buscar anotações" placeholder="Buscar anotações">
+      <ul id="lista"></ul>
+    </section>
   </main>
   <script src="script.js"></script>
 </body>

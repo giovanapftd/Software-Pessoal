@@ -1,81 +1,112 @@
 const CHAVE = "meu-dia-itens";
-const formulario = document.querySelector("#formulario");
-const titulo = document.querySelector("#titulo");
-const tipo = document.querySelector("#tipo");
-const data = document.querySelector("#data");
-const lista = document.querySelector("#lista");
-const vazio = document.querySelector("#vazio");
-
-// Data local no formato AAAA-MM-DD
-function hoje() {
-  return new Date().toLocaleDateString("en-CA");
-}
-
-// Lê os itens salvos no navegador
+const CATEGORIAS = {
+  Tarefa:     { nome: "Tarefas",   icone: "✅", cor: "#4a55c8", dica: "O que você precisa fazer?" },
+  Estudo:     { nome: "Estudos",   icone: "📚", cor: "#8b3fb0", dica: "O que vai estudar?" },
+  Financa:    { nome: "Finanças",  icone: "💰", cor: "#18794e", dica: "Ex.: salário, lanche" },
+  Anotacao:   { nome: "Anotações", icone: "📝", cor: "#b4530a", dica: "Escreva sua anotação" }
+};
+const $ = seletor => document.querySelector(seletor);
+let atual = "Tarefa";
 let itens = JSON.parse(localStorage.getItem(CHAVE)) || [];
+
+const hoje = () => new Date().toLocaleDateString("en-CA"); // AAAA-MM-DD
+const reais = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const temData = () => atual === "Tarefa" || atual === "Estudo";
 
 function salvar() {
   localStorage.setItem(CHAVE, JSON.stringify(itens));
+  mostrar();
 }
 
-// Redesenha a lista na tela
-function mostrar() {
-  lista.innerHTML = "";
+function criar(tag, texto) {
+  const elemento = document.createElement(tag);
+  elemento.textContent = texto;
+  return elemento;
+}
 
-  // Itens de hoje e os atrasados que ainda não foram feitos
-  const visiveis = itens
-    .filter(item => item.data === hoje() || (item.data < hoje() && !item.feito))
-    .sort((a, b) => a.data.localeCompare(b.data));
-
-  vazio.hidden = visiveis.length > 0;
-
-  for (const item of visiveis) {
-    const li = document.createElement("li");
-    const atrasado = item.data < hoje();
-    if (item.feito) li.classList.add("feito");
-    if (atrasado) li.classList.add("atrasado");
-
-    const caixa = document.createElement("input");
-    caixa.type = "checkbox";
-    caixa.checked = item.feito;
-    caixa.setAttribute("aria-label", "Feito: " + item.titulo);
-    caixa.addEventListener("change", () => {
-      item.feito = caixa.checked;
-      salvar();
+function mostrarCatalogo() {
+  $("#catalogo").innerHTML = "";
+  for (const [chave, cat] of Object.entries(CATEGORIAS)) {
+    const botao = criar("button", cat.nome);
+    botao.style.setProperty("--tom", cat.cor);
+    botao.setAttribute("aria-pressed", chave === atual);
+    botao.prepend(criar("span", cat.icone));
+    botao.addEventListener("click", () => {
+      atual = chave;
+      $("#formulario").reset();
+      $("#busca").value = "";
+      $("#data").value = hoje();
       mostrar();
     });
-
-    const texto = document.createElement("span");
-    texto.textContent = item.titulo;
-
-    const detalhe = document.createElement("small");
-    detalhe.textContent = atrasado ? item.tipo + " (atrasado)" : item.tipo;
-
-    const apagar = document.createElement("button");
-    apagar.textContent = "Apagar";
-    apagar.addEventListener("click", () => {
-      itens = itens.filter(outro => outro !== item);
-      salvar();
-      mostrar();
-    });
-
-    li.append(caixa, texto, detalhe, apagar);
-    lista.append(li);
+    $("#catalogo").append(botao);
   }
 }
 
-formulario.addEventListener("submit", evento => {
-  evento.preventDefault(); // não recarrega a página
-  if (!titulo.value.trim()) return;
-  const futuro = data.value > hoje();
-  itens.push({ titulo: titulo.value.trim(), tipo: tipo.value, data: data.value, feito: false });
+function mostrar() {
+  mostrarCatalogo();
+  const cat = CATEGORIAS[atual];
+  document.documentElement.style.setProperty("--cor", cat.cor);
+  $("#nome").textContent = cat.nome;
+  $("#titulo").placeholder = cat.dica;
+  $("#data").hidden = !temData();
+  $("#valor").hidden = atual !== "Financa";
+  $("#valor").required = atual === "Financa";
+  $("#busca").hidden = atual !== "Anotacao";
+
+  const daCategoria = itens.filter(i => i.tipo === atual);
+  const busca = $("#busca").value.toLowerCase();
+  const visiveis = daCategoria.filter(i => i.titulo.toLowerCase().includes(busca));
+  if (temData()) visiveis.sort((a, b) => a.data.localeCompare(b.data));
+
+  if (atual === "Financa") {
+    const saldo = daCategoria.reduce((soma, i) => soma + i.valor, 0);
+    $("#resumo").textContent = "Saldo: " + reais(saldo);
+  } else if (temData()) {
+    const feitos = daCategoria.filter(i => i.feito).length;
+    $("#resumo").textContent = `${feitos} de ${daCategoria.length} feitos`;
+  } else {
+    $("#resumo").textContent = `${daCategoria.length} anotações`;
+  }
+
+  $("#lista").innerHTML = "";
+  if (!visiveis.length) $("#lista").append(criar("li", "Nada por aqui ainda."));
+
+  for (const item of visiveis) {
+    const li = document.createElement("li");
+    if (item.feito) li.classList.add("feito");
+    if (temData()) {
+      const caixa = document.createElement("input");
+      caixa.type = "checkbox";
+      caixa.checked = item.feito;
+      caixa.setAttribute("aria-label", "Feito: " + item.titulo);
+      caixa.addEventListener("change", () => { item.feito = caixa.checked; salvar(); });
+      li.append(caixa);
+    }
+    li.append(criar("span", item.titulo));
+    if (temData()) {
+      const dia = item.data.split("-").reverse().join("/");
+      const atrasado = item.data < hoje() && !item.feito;
+      li.append(criar("small", atrasado ? dia + " (atrasado)" : dia));
+    }
+    if (atual === "Financa") li.append(criar("strong", reais(item.valor)));
+    const apagar = criar("button", "Apagar");
+    apagar.addEventListener("click", () => { itens = itens.filter(o => o !== item); salvar(); });
+    li.append(apagar);
+    $("#lista").append(li);
+  }
+}
+
+$("#formulario").addEventListener("submit", evento => {
+  evento.preventDefault();
+  const titulo = $("#titulo").value.trim();
+  if (!titulo) return;
+  itens.push({ titulo, tipo: atual, data: $("#data").value || hoje(), valor: Number($("#valor").value), feito: false });
+  $("#formulario").reset();
+  $("#data").value = hoje();
   salvar();
-  mostrar();
-  titulo.value = "";
-  if (futuro) alert("Salvo! Esse item vai aparecer no dia escolhido.");
 });
 
-data.value = hoje();
-document.querySelector("#data-hoje").textContent =
-  new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+$("#busca").addEventListener("input", mostrar);
+$("#data").value = hoje();
+$("#data-hoje").textContent = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 mostrar();
