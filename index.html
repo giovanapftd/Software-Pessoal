@@ -13,7 +13,26 @@
     <p id="data-hoje"></p>
     <nav id="catalogo" aria-label="Categorias"></nav>
 
-    <section id="painel">
+    <div id="inicio">
+      <section class="cartao foco">
+        <h2>Foco</h2>
+        <output id="tempo">25:00</output>
+        <div class="linha"><button id="iniciar">Iniciar</button><button id="zerar">Zerar</button></div>
+        <div class="linha"><button data-min="25">Foco 25</button><button data-min="5">Pausa 5</button><button data-min="15">Pausa 15</button></div>
+      </section>
+      <section class="cartao">
+        <h2>Progresso de hoje</h2>
+        <div id="anel"><strong></strong></div>
+        <p id="feitas"></p>
+      </section>
+      <section class="cartao largo">
+        <h2>Hábitos de hoje</h2>
+        <div id="habitos" class="linha"></div>
+        <p>Toque para somar. Depois da meta, volta a zero.</p>
+      </section>
+    </div>
+
+    <section id="painel" class="cartao">
       <h2 id="nome"></h2>
       <p id="resumo"></p>
       <form id="formulario">
@@ -26,6 +45,7 @@
       <ul id="lista"></ul>
     </section>
   </main>
+  <script src="inicio.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

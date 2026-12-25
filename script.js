@@ -1,12 +1,13 @@
 const CHAVE = "meu-dia-itens";
 const CATEGORIAS = {
-  Tarefa:     { nome: "Tarefas",   icone: "✅", cor: "#4a55c8", dica: "O que você precisa fazer?" },
-  Estudo:     { nome: "Estudos",   icone: "📚", cor: "#8b3fb0", dica: "O que vai estudar?" },
-  Financa:    { nome: "Finanças",  icone: "💰", cor: "#18794e", dica: "Ex.: salário, lanche" },
-  Anotacao:   { nome: "Anotações", icone: "📝", cor: "#b4530a", dica: "Escreva sua anotação" }
+  Inicio:     { nome: "Início",    icone: "🏠", dica: "" },
+  Tarefa:     { nome: "Tarefas",   icone: "✅", dica: "O que você precisa fazer?" },
+  Estudo:     { nome: "Estudos",   icone: "📚", dica: "O que vai estudar?" },
+  Financa:    { nome: "Finanças",  icone: "💰", dica: "Ex.: salário, lanche" },
+  Anotacao:   { nome: "Anotações", icone: "📝", dica: "Escreva sua anotação" }
 };
 const $ = seletor => document.querySelector(seletor);
-let atual = "Tarefa";
+let atual = "Inicio";
 let itens = JSON.parse(localStorage.getItem(CHAVE)) || [];
 
 const hoje = () => new Date().toLocaleDateString("en-CA"); // AAAA-MM-DD
@@ -28,7 +29,6 @@ function mostrarCatalogo() {
   $("#catalogo").innerHTML = "";
   for (const [chave, cat] of Object.entries(CATEGORIAS)) {
     const botao = criar("button", cat.nome);
-    botao.style.setProperty("--tom", cat.cor);
     botao.setAttribute("aria-pressed", chave === atual);
     botao.prepend(criar("span", cat.icone));
     botao.addEventListener("click", () => {
@@ -45,7 +45,9 @@ function mostrarCatalogo() {
 function mostrar() {
   mostrarCatalogo();
   const cat = CATEGORIAS[atual];
-  document.documentElement.style.setProperty("--cor", cat.cor);
+  $("#inicio").hidden = atual !== "Inicio";
+  $("#painel").hidden = atual === "Inicio";
+  if (atual === "Inicio") return mostrarProgresso(itens, hoje());
   $("#nome").textContent = cat.nome;
   $("#titulo").placeholder = cat.dica;
   $("#data").hidden = !temData();
