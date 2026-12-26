@@ -64,6 +64,12 @@ function mostrarResumo(lancamentos) {
     criar("span", `Usei: ${reais(usado)}`),
     criar("span", `Ainda tenho: ${reais(total - usado)}`));
   texto.className = "valores";
+  // O Vale Transporte (R$ 440) vem dentro do Pagamento: mostra separado
+  const recebido = nome => soma(entradas.filter(i => i.titulo === nome));
+  const pagamento = recebido("Pagamento");
+  const vale = Math.min(440, pagamento);
+  texto.append(criar("small",
+    `Pagamento: ${reais(pagamento - vale)} · Vale Transporte: ${reais(vale)} · Adiantamento: ${reais(recebido("Adiantamento"))}`));
   $("#resumo").replaceChildren(grafico, texto);
 }
 
