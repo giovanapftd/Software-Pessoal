@@ -30,3 +30,6 @@ ul { list-style: none; padding: 0; margin-bottom: 0; }
 li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--suave); }
 li span { flex: 1; overflow-wrap: anywhere; }
 li.feito span { text-decoration: line-through; opacity: .55; }
+#minutos { width: 90px; }
+select { font: inherit; padding: 10px; border-radius: 20px; border: 1px solid var(--suave); background: var(--papel); color: var(--texto); }
+#cartoes .cartao { flex: 1 1 240px; }

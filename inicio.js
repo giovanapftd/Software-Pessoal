@@ -40,29 +40,12 @@ botaoIniciar.addEventListener("click", () => {
   }, 250);
 });
 document.querySelector("#zerar").addEventListener("click", () => zerar());
-for (const botao of document.querySelectorAll("[data-min]")) {
-  botao.addEventListener("click", () => zerar(Number(botao.dataset.min)));
-}
-
-// Hábitos: recomeçam a cada dia
-const HABITOS = { "💧 Água": 8, "🏃 Movimento": 1 };
-const chaveHabitos = () => "meu-dia-habitos-" + new Date().toLocaleDateString("en-CA");
-
-function mostrarHabitos() {
-  const contagem = JSON.parse(localStorage.getItem(chaveHabitos())) || {};
-  const area = document.querySelector("#habitos");
-  area.innerHTML = "";
-  for (const [nome, meta] of Object.entries(HABITOS)) {
-    const atual = contagem[nome] || 0;
-    const botao = document.createElement("button");
-    botao.className = "habito";
-    botao.textContent = `${nome}: ${atual}/${meta}`;
-    botao.addEventListener("click", () => {
-      contagem[nome] = atual >= meta ? 0 : atual + 1;
-      localStorage.setItem(chaveHabitos(), JSON.stringify(contagem));
-      mostrarHabitos();
-    });
-    area.append(botao);
-  }
-}
-mostrarHabitos();
+document.querySelector("#minutos").addEventListener("change", e => {
+  const novo = Math.min(180, Math.max(1, Math.round(Number(e.target.value)) || 25));
+  e.target.value = novo;
+  localStorage.setItem("meu-dia-minutos", novo);
+  zerar(novo);
+});
+const salvo = Number(localStorage.getItem("meu-dia-minutos")) || 25;
+document.querySelector("#minutos").value = salvo;
+zerar(salvo);

@@ -17,27 +17,24 @@
       <section class="cartao foco">
         <h2>Foco</h2>
         <output id="tempo">25:00</output>
+        <div class="linha"><label>Minutos <input id="minutos" type="number" min="1" max="180" value="25"></label></div>
         <div class="linha"><button id="iniciar">Iniciar</button><button id="zerar">Zerar</button></div>
-        <div class="linha"><button data-min="25">Foco 25</button><button data-min="5">Pausa 5</button><button data-min="15">Pausa 15</button></div>
       </section>
       <section class="cartao">
         <h2>Progresso de hoje</h2>
         <div id="anel"><strong></strong></div>
         <p id="feitas"></p>
       </section>
-      <section class="cartao largo">
-        <h2>Hábitos de hoje</h2>
-        <div id="habitos" class="linha"></div>
-        <p>Toque para somar. Depois da meta, volta a zero.</p>
-      </section>
     </div>
 
     <section id="painel" class="cartao">
       <h2 id="nome"></h2>
       <p id="resumo"></p>
+      <div id="cartoes" class="linha"></div>
       <form id="formulario">
         <input id="titulo" aria-label="Descrição" required>
         <input id="valor" type="number" step="0.01" aria-label="Valor (negativo para gasto)" placeholder="Valor (gasto com -)">
+        <select id="conta" aria-label="Forma de pagamento"><option value="">Conta / dinheiro</option><option>Santander</option><option>Nubank</option></select>
         <input id="data" type="date" aria-label="Data">
         <button>Adicionar</button>
       </form>

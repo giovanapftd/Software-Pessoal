@@ -25,6 +25,37 @@ function criar(tag, texto) {
   return elemento;
 }
 
+// Cartões fecham dia 15 e vencem dia 22
+const CARTOES = ["Santander", "Nubank"];
+
+// Mês (contado desde o ano 0) em que fecha a fatura de uma data
+function fatura(data) {
+  const [ano, mes, dia] = data.split("-").map(Number);
+  return ano * 12 + mes - 1 + (dia > 15 ? 1 : 0);
+}
+const diaDoMes = (n, dia) => `${dia}/${String(n % 12 + 1).padStart(2, "0")}`;
+
+function mostrarCartoes(lancamentos) {
+  const aberta = fatura(hoje());
+  const diaHoje = Number(hoje().slice(8));
+  $("#cartoes").innerHTML = "";
+  for (const nome of CARTOES) {
+    const total = n => lancamentos
+      .filter(i => i.conta === nome && fatura(i.data) === n)
+      .reduce((soma, i) => soma + Math.abs(i.valor), 0);
+    const caixa = criar("div", "");
+    caixa.className = "cartao";
+    caixa.append(criar("h2", "Cartão " + nome),
+      criar("p", `Fatura aberta: ${reais(total(aberta))}`),
+      criar("small", `Fecha ${diaDoMes(aberta, 15)}, vence ${diaDoMes(aberta, 22)}`));
+    // Entre os dias 16 e 22 a fatura anterior está fechada e ainda vai vencer
+    if (diaHoje > 15 && diaHoje <= 22) {
+      caixa.append(criar("p", `Fatura fechada: ${reais(total(aberta - 1))}, vence ${diaDoMes(aberta - 1, 22)}`));
+    }
+    $("#cartoes").append(caixa);
+  }
+}
+
 function mostrarCatalogo() {
   $("#catalogo").innerHTML = "";
   for (const [chave, cat] of Object.entries(CATEGORIAS)) {
@@ -50,7 +81,9 @@ function mostrar() {
   if (atual === "Inicio") return mostrarProgresso(itens, hoje());
   $("#nome").textContent = cat.nome;
   $("#titulo").placeholder = cat.dica;
-  $("#data").hidden = !temData();
+  $("#data").hidden = !temData() && atual !== "Financa";
+  $("#conta").hidden = atual !== "Financa";
+  $("#cartoes").hidden = atual !== "Financa";
   $("#valor").hidden = atual !== "Financa";
   $("#valor").required = atual === "Financa";
   $("#busca").hidden = atual !== "Anotacao";
@@ -61,8 +94,10 @@ function mostrar() {
   if (temData()) visiveis.sort((a, b) => a.data.localeCompare(b.data));
 
   if (atual === "Financa") {
-    const saldo = daCategoria.reduce((soma, i) => soma + i.valor, 0);
-    $("#resumo").textContent = "Saldo: " + reais(saldo);
+    // Compras no cartão entram na fatura, não no saldo
+    const saldo = daCategoria.filter(i => !i.conta).reduce((soma, i) => soma + i.valor, 0);
+    $("#resumo").textContent = "Saldo em conta: " + reais(saldo);
+    mostrarCartoes(daCategoria);
   } else if (temData()) {
     const feitos = daCategoria.filter(i => i.feito).length;
     $("#resumo").textContent = `${feitos} de ${daCategoria.length} feitos`;
@@ -90,7 +125,10 @@ function mostrar() {
       const atrasado = item.data < hoje() && !item.feito;
       li.append(criar("small", atrasado ? dia + " (atrasado)" : dia));
     }
-    if (atual === "Financa") li.append(criar("strong", reais(item.valor)));
+    if (atual === "Financa") {
+      const dia = item.data.split("-").reverse().join("/");
+      li.append(criar("small", (item.conta ? item.conta + ", " : "") + dia), criar("strong", reais(item.valor)));
+    }
     const apagar = criar("button", "Apagar");
     apagar.addEventListener("click", () => { itens = itens.filter(o => o !== item); salvar(); });
     li.append(apagar);
@@ -102,7 +140,7 @@ $("#formulario").addEventListener("submit", evento => {
   evento.preventDefault();
   const titulo = $("#titulo").value.trim();
   if (!titulo) return;
-  itens.push({ titulo, tipo: atual, data: $("#data").value || hoje(), valor: Number($("#valor").value), feito: false });
+  itens.push({ titulo, tipo: atual, data: $("#data").value || hoje(), valor: Number($("#valor").value), feito: false, conta: atual === "Financa" ? $("#conta").value : "" });
   $("#formulario").reset();
   $("#data").value = hoje();
   salvar();
