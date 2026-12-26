@@ -25,6 +25,10 @@
         <div id="anel"><strong></strong></div>
         <p id="feitas"></p>
       </section>
+      <section class="cartao largo">
+        <h2>Para hoje</h2>
+        <ul id="dia"></ul>
+      </section>
     </div>
 
     <section id="painel" class="cartao">
@@ -33,14 +37,16 @@
       <div id="cartoes" class="linha"></div>
       <form id="formulario">
         <input id="titulo" aria-label="Descrição" required>
+        <input id="categoria" list="categorias" aria-label="Categoria da anotação" placeholder="Categoria">
+        <datalist id="categorias"></datalist>
         <input id="valor" type="number" step="0.01" aria-label="Valor (negativo para gasto)" placeholder="Valor (gasto com -)">
-        <select id="conta" aria-label="Forma de pagamento"><option value="">Conta / dinheiro</option><option>Santander</option><option>Nubank</option></select>
+        <select id="conta" aria-label="Forma de pagamento"><option value="">Dinheiro</option><option>Santander</option><option>Nubank</option></select>
         <input id="guardado" type="number" step="0.01" min="0" aria-label="Quanto já guardou" placeholder="Já guardei">
         <input id="data" type="date" aria-label="Data">
-        <label id="campo-pago"><input id="pago" type="checkbox"> Já paguei / recebi</label>
+        <label id="campo-pago"><input id="pago" type="checkbox"> Pago</label>
+        <div id="dias" class="linha"><label><input type="checkbox" value="1"> Seg</label><label><input type="checkbox" value="2"> Ter</label><label><input type="checkbox" value="3"> Qua</label><label><input type="checkbox" value="4"> Qui</label><label><input type="checkbox" value="5"> Sex</label><label><input type="checkbox" value="6"> Sáb</label><label><input type="checkbox" value="0"> Dom</label></div>
         <button>Adicionar</button>
       </form>
-      <input id="busca" type="search" aria-label="Buscar anotações" placeholder="Buscar anotações">
       <ul id="lista"></ul>
     </section>
   </main>

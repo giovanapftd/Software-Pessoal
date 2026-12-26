@@ -60,6 +60,40 @@ function mostrarCartoes(lancamentos) {
   }
 }
 
+// Tudo o que é de hoje, mais tarefas e estudos atrasados
+function mostrarDia() {
+  const lista = $("#dia");
+  lista.innerHTML = "";
+  const doDia = itens.filter(i => {
+    const agendado = i.tipo === "Tarefa" || i.tipo === "Estudo";
+    if (i.tipo === "Desejo") return false;
+    return i.data === hoje() || (agendado && i.data < hoje() && !i.feito);
+  });
+  if (!doDia.length) lista.append(criar("li", "Nada marcado para hoje."));
+  for (const item of doDia) {
+    const li = document.createElement("li");
+    const financa = item.tipo === "Financa";
+    if (item.tipo !== "Anotacao") {
+      const marca = document.createElement("input");
+      marca.type = "checkbox";
+      marca.checked = financa ? estaPago(item) : item.feito;
+      marca.setAttribute("aria-label", (financa ? "Pago: " : "Feito: ") + item.titulo);
+      marca.addEventListener("change", () => {
+        if (financa) item.pago = marca.checked;
+        else marcar(item, marca.checked);
+        salvar();
+      });
+      li.append(marca);
+      if (marca.checked && !financa) li.classList.add("feito");
+    }
+    let detalhe = CATEGORIAS[item.tipo].nome;
+    if (financa) detalhe += ": " + reais(item.valor) + (item.conta ? " no " + item.conta : "");
+    if (item.data < hoje()) detalhe += " (atrasado)";
+    li.append(criar("span", item.titulo), criar("small", detalhe));
+    lista.append(li);
+  }
+}
+
 function mostrarCatalogo() {
   $("#catalogo").innerHTML = "";
   for (const [chave, cat] of Object.entries(CATEGORIAS)) {
@@ -71,7 +105,6 @@ function mostrarCatalogo() {
     botao.addEventListener("click", () => {
       atual = chave;
       $("#formulario").reset();
-      $("#busca").value = "";
       $("#data").value = hoje();
       mostrar();
     });
@@ -79,15 +112,38 @@ function mostrarCatalogo() {
   }
 }
 
+// Estudos semanais: calcula se caem hoje e se já foram feitos hoje
+const NOMES_DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+function atualizarSemanais() {
+  for (const item of itens.filter(i => i.dias)) {
+    // "9999-12-31" significa que não é dia desse estudo
+    item.data = item.dias.includes(new Date().getDay()) ? hoje() : "9999-12-31";
+    item.feito = item.feitoEm === hoje();
+  }
+}
+function marcar(item, valor) {
+  item.feito = valor;
+  item.feitoEm = valor ? hoje() : "";
+}
+
+// Ignora maiúsculas, acentos, espaços e o "s" do plural
+const chaveCategoria = nome => nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().trim().replace(/s$/, "");
+
 function mostrar() {
+  atualizarSemanais();
   mostrarCatalogo();
   const cat = CATEGORIAS[atual];
   $("#inicio").hidden = atual !== "Inicio";
   $("#painel").hidden = atual === "Inicio";
-  if (atual === "Inicio") return mostrarProgresso(itens, hoje());
+  if (atual === "Inicio") {
+    mostrarDia();
+    return mostrarProgresso(itens, hoje());
+  }
   $("#nome").textContent = cat.nome;
   $("#titulo").placeholder = cat.dica;
-  $("#data").hidden = !temData() && atual !== "Financa";
+  $("#dias").hidden = atual !== "Estudo";
+  $("#data").hidden = atual !== "Tarefa" && atual !== "Financa" && atual !== "Anotacao";
   $("#conta").hidden = atual !== "Financa";
   $("#campo-pago").hidden = atual !== "Financa";
   $("#cartoes").hidden = atual !== "Financa";
@@ -96,11 +152,10 @@ function mostrar() {
   $("#valor").required = atual === "Financa" || desejo;
   $("#valor").placeholder = desejo ? "Quanto custa" : "Valor (gasto com -)";
   $("#guardado").hidden = !desejo;
-  $("#busca").hidden = atual !== "Anotacao";
+  $("#categoria").hidden = atual !== "Anotacao";
 
   const daCategoria = itens.filter(i => i.tipo === atual);
-  const busca = $("#busca").value.toLowerCase();
-  const visiveis = daCategoria.filter(i => i.titulo.toLowerCase().includes(busca));
+  const visiveis = [...daCategoria];
   if (temData()) visiveis.sort((a, b) => a.data.localeCompare(b.data));
 
   if (atual === "Financa") {
@@ -114,13 +169,26 @@ function mostrar() {
     const feitos = daCategoria.filter(i => i.feito).length;
     $("#resumo").textContent = `${feitos} de ${daCategoria.length} feitos`;
   } else if (desejo) {
-    const falta = daCategoria.reduce((soma, i) => soma + Math.max(0, i.valor - i.guardado), 0);
-    $("#resumo").textContent = "Falta no total: " + reais(falta);
+    $("#resumo").textContent = "";
   } else {
     $("#resumo").textContent = `${daCategoria.length} anotações`;
   }
 
   $("#lista").innerHTML = "";
+  const quadros = {};
+  $("#categorias").innerHTML = "";
+  function quadro(nome = "Sem categoria") {
+    const chave = chaveCategoria(nome);
+    if (!quadros[chave]) {
+      const caixa = criar("li", "");
+      caixa.className = "quadro";
+      quadros[chave] = document.createElement("ul");
+      caixa.append(criar("h2", nome), quadros[chave]);
+      $("#lista").append(caixa);
+      $("#categorias").append(new Option(nome));
+    }
+    return quadros[chave];
+  }
   if (!visiveis.length) $("#lista").append(criar("li", "Nada por aqui ainda."));
 
   for (const item of visiveis) {
@@ -140,12 +208,14 @@ function mostrar() {
       caixa.type = "checkbox";
       caixa.checked = item.feito;
       caixa.setAttribute("aria-label", "Feito: " + item.titulo);
-      caixa.addEventListener("change", () => { item.feito = caixa.checked; salvar(); });
+      caixa.addEventListener("change", () => { marcar(item, caixa.checked); salvar(); });
       li.append(caixa);
     }
     li.append(criar("span", item.titulo));
     if (temData()) {
-      const dia = item.data.split("-").reverse().join("/");
+      const dia = item.dias
+        ? item.dias.map(d => NOMES_DIAS[d]).join(", ")
+        : item.data.split("-").reverse().join("/");
       const atrasado = item.data < hoje() && !item.feito;
       li.append(criar("small", atrasado ? dia + " (atrasado)" : dia));
     }
@@ -156,6 +226,13 @@ function mostrar() {
     if (desejo) {
       const falta = Math.max(0, item.valor - item.guardado);
       li.append(criar("small", `Custa ${reais(item.valor)} | Guardei ${reais(item.guardado)} | ${falta ? "Falta " + reais(falta) : "Já dá para comprar!"}`));
+      const porcento = item.valor > 0 ? Math.min(100, Math.max(0, item.guardado / item.valor * 100)) : 0;
+      const grafico = criar("div", Math.floor(porcento) + "%");
+      grafico.className = "rosca";
+      grafico.style.setProperty("--p", porcento + "%");
+      grafico.setAttribute("role", "img");
+      grafico.setAttribute("aria-label", Math.floor(porcento) + "% guardado");
+      li.prepend(grafico);
       const quanto = document.createElement("input");
       quanto.type = "number";
       quanto.step = "0.01";
@@ -172,7 +249,7 @@ function mostrar() {
     const apagar = criar("button", "Apagar");
     apagar.addEventListener("click", () => { itens = itens.filter(o => o !== item); salvar(); });
     li.append(apagar);
-    $("#lista").append(li);
+    (atual === "Anotacao" ? quadro(item.categoria) : $("#lista")).append(li);
   }
 }
 
@@ -180,13 +257,14 @@ $("#formulario").addEventListener("submit", evento => {
   evento.preventDefault();
   const titulo = $("#titulo").value.trim();
   if (!titulo) return;
-  itens.push({ titulo, tipo: atual, data: $("#data").value || hoje(), valor: Number($("#valor").value), feito: false, pago: $("#pago").checked, guardado: Number($("#guardado").value), conta: atual === "Financa" ? $("#conta").value : "" });
+  const dias = [...document.querySelectorAll("#dias input:checked")].map(c => Number(c.value));
+  if (atual === "Estudo" && !dias.length) return alert("Escolha pelo menos um dia da semana.");
+  itens.push({ ...(atual === "Estudo" && { dias }), titulo, tipo: atual, data: $("#data").value || hoje(), valor: Number($("#valor").value), feito: false, pago: $("#pago").checked, categoria: $("#categoria").value.trim() || undefined, guardado: Number($("#guardado").value), conta: atual === "Financa" ? $("#conta").value : "" });
   $("#formulario").reset();
   $("#data").value = hoje();
   salvar();
 });
 
-$("#busca").addEventListener("input", mostrar);
 $("#data").value = hoje();
 $("#data-hoje").textContent = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 mostrar();
