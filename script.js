@@ -27,6 +27,8 @@ function criar(tag, texto) {
 }
 
 // Lançamentos antigos: os da conta contam como pagos, os do cartão não
+// Lançamentos antigos com cartão contam como crédito
+const ehCredito = item => item.forma ? item.forma === "credito" : Boolean(item.conta);
 const estaPago = item => item.pago ?? !item.conta;
 
 // Cartões fecham dia 15 e vencem dia 22
@@ -45,7 +47,7 @@ function mostrarCartoes(lancamentos) {
   $("#cartoes").innerHTML = "";
   for (const nome of CARTOES) {
     const total = n => lancamentos
-      .filter(i => i.conta === nome && fatura(i.data) === n && !estaPago(i))
+      .filter(i => ehCredito(i) && i.conta === nome && fatura(i.data) === n && !estaPago(i))
       .reduce((soma, i) => soma + Math.abs(i.valor), 0);
     const caixa = criar("div", "");
     caixa.className = "cartao";
@@ -56,12 +58,26 @@ function mostrarCartoes(lancamentos) {
     if (diaHoje > 15 && diaHoje <= 22) {
       caixa.append(criar("p", `Fatura fechada: ${reais(total(aberta - 1))}, vence ${diaDoMes(aberta - 1, 22)}`));
     }
+    // Quanto cada pessoa deve na fatura aberta
+    const porPessoa = {};
+    for (const i of lancamentos) {
+      if (ehCredito(i) && i.conta === nome && fatura(i.data) === aberta && !estaPago(i)) {
+        const quem = i.pessoa || "Eu";
+        porPessoa[quem] = (porPessoa[quem] || 0) + Math.abs(i.valor);
+      }
+    }
+    for (const [quem, valor] of Object.entries(porPessoa)) {
+      caixa.append(criar("p", `${quem}: ${reais(valor)}`));
+    }
     $("#cartoes").append(caixa);
   }
 }
 
 // Tudo o que é de hoje, mais tarefas e estudos atrasados
 function mostrarDia() {
+  const agora = new Date();
+  const mes = agora.toLocaleDateString("pt-BR", { month: "long" });
+  $("#titulo-dia").textContent = `${agora.getDate()} de ${mes[0].toUpperCase() + mes.slice(1)}`;
   const lista = $("#dia");
   lista.innerHTML = "";
   const doDia = itens.filter(i => {
@@ -73,7 +89,7 @@ function mostrarDia() {
   for (const item of doDia) {
     const li = document.createElement("li");
     const financa = item.tipo === "Financa";
-    if (item.tipo !== "Anotacao") {
+    if (item.tipo !== "Anotacao" && !(financa && !ehCredito(item) && estaPago(item))) {
       const marca = document.createElement("input");
       marca.type = "checkbox";
       marca.checked = financa ? estaPago(item) : item.feito;
@@ -87,7 +103,7 @@ function mostrarDia() {
       if (marca.checked && !financa) li.classList.add("feito");
     }
     let detalhe = CATEGORIAS[item.tipo].nome;
-    if (financa) detalhe += ": " + reais(item.valor) + (item.conta ? " no " + item.conta : "");
+    if (financa) detalhe += ": " + reais(item.valor) + (item.conta ? " no " + item.conta : "") + (item.pessoa ? " (" + item.pessoa + ")" : "");
     if (item.data < hoje()) detalhe += " (atrasado)";
     li.append(criar("span", item.titulo), criar("small", detalhe));
     lista.append(li);
@@ -145,12 +161,13 @@ function mostrar() {
   $("#dias").hidden = atual !== "Estudo";
   $("#data").hidden = atual !== "Tarefa" && atual !== "Financa" && atual !== "Anotacao";
   $("#conta").hidden = atual !== "Financa";
-  $("#campo-pago").hidden = atual !== "Financa";
+  $("#forma").hidden = atual !== "Financa";
+  $("#pessoa").hidden = atual !== "Financa";
   $("#cartoes").hidden = atual !== "Financa";
   const desejo = atual === "Desejo";
   $("#valor").hidden = atual !== "Financa" && !desejo;
   $("#valor").required = atual === "Financa" || desejo;
-  $("#valor").placeholder = desejo ? "Quanto custa" : "Valor (gasto com -)";
+  $("#valor").placeholder = desejo ? "Quanto custa" : ($("#forma").value === "credito" ? "Valor da compra" : "Valor (gasto com -)");
   $("#guardado").hidden = !desejo;
   $("#categoria").hidden = atual !== "Anotacao";
 
@@ -160,9 +177,10 @@ function mostrar() {
 
   if (atual === "Financa") {
     // Compras no cartão entram na fatura, não no saldo
-    const daConta = daCategoria.filter(i => !i.conta);
+    const daConta = daCategoria.filter(i => !ehCredito(i));
     const saldo = daConta.filter(estaPago).reduce((soma, i) => soma + i.valor, 0);
-    const aPagar = daConta.filter(i => !estaPago(i) && i.valor < 0).reduce((soma, i) => soma - i.valor, 0);
+    const aPagar = daCategoria.filter(i => !estaPago(i) && (ehCredito(i) || i.valor < 0))
+      .reduce((soma, i) => soma + Math.abs(i.valor), 0);
     $("#resumo").textContent = `Saldo em conta: ${reais(saldo)} | Falta pagar: ${reais(aPagar)}`;
     mostrarCartoes(daCategoria);
   } else if (temData()) {
@@ -194,7 +212,7 @@ function mostrar() {
   for (const item of visiveis) {
     const li = document.createElement("li");
     if (item.feito) li.classList.add("feito");
-    if (atual === "Financa") {
+    if (atual === "Financa" && (ehCredito(item) || !estaPago(item))) {
       const rotulo = criar("label", " Pago");
       const marca = document.createElement("input");
       marca.type = "checkbox";
@@ -221,7 +239,7 @@ function mostrar() {
     }
     if (atual === "Financa") {
       const dia = item.data.split("-").reverse().join("/");
-      li.append(criar("small", (item.conta ? item.conta + ", " : "") + dia), criar("strong", reais(item.valor)));
+      li.append(criar("small", [item.conta, item.forma && (ehCredito(item) ? "crédito" : "débito"), item.pessoa, dia].filter(Boolean).join(", ")), criar("strong", reais(item.valor)));
     }
     if (desejo) {
       const falta = Math.max(0, item.valor - item.guardado);
@@ -259,12 +277,15 @@ $("#formulario").addEventListener("submit", evento => {
   if (!titulo) return;
   const dias = [...document.querySelectorAll("#dias input:checked")].map(c => Number(c.value));
   if (atual === "Estudo" && !dias.length) return alert("Escolha pelo menos um dia da semana.");
-  itens.push({ ...(atual === "Estudo" && { dias }), titulo, tipo: atual, data: $("#data").value || hoje(), valor: Number($("#valor").value), feito: false, pago: $("#pago").checked, categoria: $("#categoria").value.trim() || undefined, guardado: Number($("#guardado").value), conta: atual === "Financa" ? $("#conta").value : "" });
+  itens.push({ ...(atual === "Estudo" && { dias }), titulo, tipo: atual, data: $("#data").value || hoje(), valor: Number($("#valor").value), feito: false, pago: $("#forma").value === "debito",
+    forma: atual === "Financa" ? $("#forma").value : "",
+    pessoa: atual === "Financa" ? $("#pessoa").value.trim() : "", categoria: $("#categoria").value.trim() || undefined, guardado: Number($("#guardado").value), conta: atual === "Financa" ? $("#conta").value : "" });
   $("#formulario").reset();
   $("#data").value = hoje();
   salvar();
 });
 
+$("#forma").addEventListener("change", mostrar);
 $("#data").value = hoje();
 $("#data-hoje").textContent = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 mostrar();
