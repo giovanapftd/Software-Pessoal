@@ -6,6 +6,9 @@
   <title>Meu Dia</title>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icone-192.png">
+  <meta name="theme-color" content="#7a1830">
 </head>
 <body>
   <main>
@@ -56,5 +59,6 @@
   </main>
   <script src="inicio.js"></script>
   <script src="script.js"></script>
+  <script>if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>
