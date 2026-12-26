@@ -4,6 +4,8 @@
 const SUPABASE_URL = "https://gcaxgyvvlalmygveowns.supabase.co";
 // Chave publishable: feita para ficar no front-end. Quem protege os dados é o RLS do banco.
 const SUPABASE_CHAVE = "sb_publishable_wH8qWz423J8dxg3KI8Wf6Q_P4J78kG0";
+// Chave pública das notificações (a privada fica só no servidor)
+const CHAVE_AVISOS = "BClowAZzsvAwj5vGV-5iIu8nEHshGZoeNChAW1wfHTCNzbSffUc6Rs_Ffm3mwmvnThWSo_ZLXA3qpLcr0k7b6Tg";
 const CHAVE_BASE = "meu-dia-sync";   // como cada item estava na última sincronização
 const CHAVE_DONO = "meu-dia-usuario"; // conta dona dos dados deste aparelho
 
@@ -92,7 +94,7 @@ async function sincronizar() {
     avisar("Sincronizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
   } catch (erro) {
     console.error(erro);
-    avisar("Sem sincronizar agora. Os dados continuam salvos neste aparelho.");
+    avisar("Não sincronizou. Salvo no aparelho.");
   } finally {
     sincronizando = false;
     if (repetir) { repetir = false; agendar(); }
@@ -109,15 +111,50 @@ function avisar(texto) {
 }
 
 function mostrarLogin() {
-  $("#sync-form").hidden = Boolean(usuario);
-  $("#sync-sair").hidden = !usuario;
+  $("#sync-caixa").hidden = Boolean(usuario); // depois de entrar, o ícone some
+  prepararSino();
+}
+
+const temAvisos = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+
+// Guarda no banco o "endereço" deste aparelho, para o servidor saber onde avisar
+async function inscrever() {
+  const registro = await navigator.serviceWorker.ready;
+  const atualInscricao = await registro.pushManager.getSubscription()
+    ?? await registro.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: CHAVE_AVISOS });
+  const { endpoint, keys } = atualInscricao.toJSON();
+  const { error } = await banco.from("inscricoes").upsert(
+    { endpoint, p256dh: keys.p256dh, auth: keys.auth, user_id: usuario.id }, { onConflict: "endpoint" });
+  if (error) throw error;
+  return registro;
+}
+
+// O sino aparece só enquanto as notificações deste aparelho não estão ativas
+async function prepararSino() {
+  const sino = $("#sino");
+  sino.hidden = true;
+  if (!usuario || !temAvisos()) return;
+  if (Notification.permission !== "granted") { sino.hidden = false; return; }
+  try { await inscrever(); } catch (erro) { console.error(erro); sino.hidden = false; }
+}
+
+async function ativarAvisos() {
+  try {
+    if (await Notification.requestPermission() !== "granted") return avisar("Notificações bloqueadas.");
+    const registro = await inscrever();
+    $("#sino").hidden = true;
+    await registro.showNotification("Notificações ativadas", { body: "Seu resumo chega às 8h.", icon: "icone-192.png" });
+  } catch (erro) {
+    console.error(erro);
+    avisar("Não consegui ativar.");
+  }
 }
 
 function entrou(novo) {
   const dono = localStorage.getItem(CHAVE_DONO);
   if (novo && dono && dono !== novo.id) {
     // Evita mandar os dados de uma conta para outra
-    avisar("Este aparelho já tem dados de outra conta.");
+    avisar("Outra conta neste aparelho.");
     banco.auth.signOut();
     return;
   }
@@ -138,14 +175,10 @@ if (banco) {
     avisar("Entrando...");
     const { error } = await banco.auth.signInWithPassword({
       email: $("#sync-email").value.trim(), password: $("#sync-senha").value });
-    if (error) return avisar("Não consegui entrar. Confira o e-mail, a senha e a internet.");
+    if (error) return avisar("Não entrou. Confira os dados.");
     $("#sync-form").reset();
   });
-  $("#sync-sair").addEventListener("click", async () => {
-    await banco.auth.signOut({ scope: "local" });
-    avisar("Você saiu. Os dados continuam neste aparelho.");
-  });
-
+  $("#sino").addEventListener("click", ativarAvisos);
   window.aoSalvar = agendar;
   window.addEventListener("online", agendar);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) agendar(); });
@@ -158,7 +191,6 @@ if (banco) {
   });
   mostrarLogin();
 } else {
-  $("#sync-form").hidden = true;
-  $("#sync-sair").hidden = true;
-  avisar("Sem internet: salvando só neste aparelho.");
+  $("#sync-caixa").hidden = true;
+  avisar("Sem internet. Salvo no aparelho.");
 }

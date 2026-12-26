@@ -1,5 +1,5 @@
 // Usa a internet quando tem (pega atualizações) e a cópia salva quando não tem
-const CACHE = "meu-dia-v2";
+const CACHE = "meu-dia-v4";
 const ARQUIVOS = ["./", "index.html", "style.css", "script.js", "sync.js", "inicio.js", "manifest.json", "icone-192.png", "icone-512.png"];
 
 self.addEventListener("install", e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS))));
@@ -13,4 +13,17 @@ self.addEventListener("fetch", e => {
       return resposta;
     }).catch(() => caches.match(e.request))
   );
+});
+
+// Notificação enviada pelo servidor (funciona com o app fechado)
+self.addEventListener("push", e => {
+  const { titulo, texto } = e.data.json();
+  e.waitUntil(self.registration.showNotification(titulo, { body: texto, icon: "icone-192.png" }));
+});
+
+// Tocar na notificação abre o app
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(clients.matchAll({ type: "window" }).then(abertas =>
+    abertas.length ? abertas[0].focus() : clients.openWindow("./")));
 });

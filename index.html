@@ -15,12 +15,19 @@
     <h1>Olá, Giovana!</h1>
     <p id="data-hoje"></p>
     <div id="sync">
-      <form id="sync-form">
-        <input id="sync-email" type="email" placeholder="E-mail" aria-label="E-mail" autocomplete="username" required>
-        <input id="sync-senha" type="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" required>
-        <button>Entrar</button>
-      </form>
-      <button id="sync-sair" type="button" hidden>Sair</button>
+      <details id="sync-caixa">
+        <summary aria-label="Entrar na conta" title="Entrar na conta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        </summary>
+        <form id="sync-form">
+          <label>E-mail <input id="sync-email" type="email" autocomplete="username" required></label>
+          <label>Senha <input id="sync-senha" type="password" autocomplete="current-password" required></label>
+          <button>Entrar</button>
+        </form>
+      </details>
+      <button id="sino" type="button" aria-label="Ativar notificações" title="Ativar notificações" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16v-5a6 6 0 10-12 0v5l-2 2h16zM10 21h4"/></svg>
+      </button>
       <small id="sync-status" role="status"></small>
     </div>
     <nav id="catalogo" aria-label="Categorias"></nav>

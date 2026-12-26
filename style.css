@@ -70,8 +70,15 @@ li.quadro { display: block; border: 0; background: var(--vinho); border-radius: 
 #resumo .valores strong { font-size: 1.5rem; }
 #resumo .valores small { font-size: .8rem; color: var(--rosa); }
 
-/* Login e sincronização */
-#sync { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -12px 0 24px; }
-#sync form { margin: 0; }
-#sync input, #sync button { padding: 7px 12px; font-size: .9rem; }
-#sync small { color: var(--rosa); }
+/* Login e sincronização: fica no canto de cima */
+#sync { position: absolute; top: 12px; right: 12px; z-index: 10; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+#sync summary, #sync #sino { padding: 0; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--preto); border: 1px solid var(--linha); cursor: pointer; list-style: none; }
+#sync summary::-webkit-details-marker { display: none; }
+#sync summary:hover, #sync #sino:hover, #sync details[open] summary { border-color: var(--branco); }
+#sync svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#sync form { position: absolute; top: 52px; right: 0; width: min(280px, calc(100vw - 24px)); display: grid; gap: 12px; margin: 0; padding: 18px; background: var(--preto); border: 1px solid var(--linha); border-radius: 18px; box-shadow: 0 16px 40px #0008; }
+#sync details:not([open]) form { display: none; }
+#sync label { display: grid; gap: 4px; font-size: .85rem; color: var(--rosa); }
+#sync input { width: 100%; }
+#sync small { max-width: 220px; text-align: right; font-size: .75rem; color: var(--rosa); }
+#sync details[open] + small { position: absolute; top: 14px; right: 54px; width: max-content; max-width: calc(100vw - 90px); }
