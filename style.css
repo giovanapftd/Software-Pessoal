@@ -64,3 +64,7 @@ li.quadro { display: block; border: 0; background: var(--vinho); border-radius: 
   nav { padding: 0 8px; }
   nav button { padding: 10px 14px; }
 }
+#resumo:has(.valores) { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; margin: 20px 0; }
+.rosca.grande { width: 150px; height: 150px; font-size: 1.6rem; color: var(--branco); background: radial-gradient(var(--preto) 58%, transparent 59%), conic-gradient(#e5484d var(--p), #35c46a 0); }
+#resumo .valores { display: grid; gap: 6px; color: var(--branco); }
+#resumo .valores strong { font-size: 1.5rem; }

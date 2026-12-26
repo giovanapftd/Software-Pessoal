@@ -36,14 +36,17 @@
       <p id="resumo"></p>
       <div id="cartoes" class="linha"></div>
       <form id="formulario">
+        <select id="lanc" aria-label="Tipo de lançamento"><option>Compra</option><option>Pagamento</option><option>Adiantamento</option></select>
         <input id="titulo" aria-label="Descrição" required>
         <input id="categoria" list="categorias" aria-label="Categoria da anotação" placeholder="Categoria">
         <datalist id="categorias"></datalist>
         <input id="valor" type="number" step="0.01" aria-label="Valor (negativo para gasto)" placeholder="Valor (gasto com -)">
         <select id="conta" aria-label="Forma de pagamento"><option>Santander</option><option>Nubank</option></select>
         <input id="guardado" type="number" step="0.01" min="0" aria-label="Quanto já guardou" placeholder="Já guardei">
+        <select id="modo" aria-label="Prova ou trabalho"><option>Prova</option><option>Trabalho</option></select>
         <input id="data" type="date" aria-label="Data">
         <select id="forma" aria-label="Crédito ou débito"><option value="credito">Crédito</option><option value="debito">Débito</option></select>
+        <select id="parcelas" aria-label="Parcelas"><option value="1">À vista</option><option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option><option value="7">7x</option><option value="8">8x</option><option value="9">9x</option><option value="10">10x</option><option value="11">11x</option><option value="12">12x</option></select>
         <input id="pessoa" aria-label="Nome da pessoa" placeholder="Nome da pessoa">
         <div id="dias" class="linha"><label><input type="checkbox" value="1"> Seg</label><label><input type="checkbox" value="2"> Ter</label><label><input type="checkbox" value="3"> Qua</label><label><input type="checkbox" value="4"> Qui</label><label><input type="checkbox" value="5"> Sex</label><label><input type="checkbox" value="6"> Sáb</label><label><input type="checkbox" value="0"> Dom</label></div>
         <button>Adicionar</button>

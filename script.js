@@ -3,6 +3,7 @@ const CATEGORIAS = {
   Inicio:     { nome: "Início",    icone: '<path d="M3 11l9-8 9 8M5 10v11h14V10"/>', dica: "" },
   Tarefa:     { nome: "Tarefas",   icone: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/>', dica: "O que você precisa fazer?" },
   Estudo:     { nome: "Estudos",   icone: '<path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1v14"/>', dica: "O que vai estudar?" },
+  Faculdade:  { nome: "Faculdade", icone: '<path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5"/>', dica: "Matéria e assunto" },
   Financa:    { nome: "Finanças",  icone: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h3"/>', dica: "Ex.: salário, lanche" },
   Anotacao:   { nome: "Anotações", icone: '<path d="M6 3h9l4 4v14H6zM9 11h7M9 15h7"/>', dica: "Escreva sua anotação" },
   Desejo:     { nome: "Desejos",   icone: '<path d="M12 20s-8-5-8-11a4.5 4.5 0 018-2.8A4.5 4.5 0 0120 9c0 6-8 11-8 11z"/>', dica: "O que você quer comprar?" }
@@ -13,7 +14,7 @@ let itens = JSON.parse(localStorage.getItem(CHAVE)) || [];
 
 const hoje = () => new Date().toLocaleDateString("en-CA"); // AAAA-MM-DD
 const reais = n => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-const temData = () => atual === "Tarefa" || atual === "Estudo";
+const temData = () => ["Tarefa", "Estudo", "Faculdade"].includes(atual);
 
 function salvar() {
   localStorage.setItem(CHAVE, JSON.stringify(itens));
@@ -40,6 +41,47 @@ function fatura(data) {
   return ano * 12 + mes - 1 + (dia > 15 ? 1 : 0);
 }
 const diaDoMes = (n, dia) => `${dia}/${String(n % 12 + 1).padStart(2, "0")}`;
+
+// Resumo do mês: só conta o que é meu, não o que outra pessoa vai pagar
+const ehMeu = i => ["", "eu", "giovana"].includes((i.pessoa || "").toLowerCase());
+
+function mostrarResumo(lancamentos) {
+  const doMes = lancamentos.filter(i => i.data.slice(0, 7) === hoje().slice(0, 7));
+  const soma = lista => lista.reduce((total, i) => total + Math.abs(i.valor), 0);
+  const entradas = doMes.filter(i => i.valor > 0 && !ehCredito(i));
+  const total = soma(entradas);
+  const usado = soma(doMes.filter(i => !entradas.includes(i) && ehMeu(i)));
+  const porcento = total ? Math.min(100, usado / total * 100) : (usado ? 100 : 0);
+
+  const grafico = criar("span", Math.round(porcento) + "%");
+  grafico.className = "rosca grande";
+  grafico.style.setProperty("--p", porcento + "%");
+  grafico.setAttribute("role", "img");
+  grafico.setAttribute("aria-label", Math.round(porcento) + "% usado");
+  const texto = criar("span", "");
+  texto.append(
+    criar("strong", `Recebi: ${reais(total)}`),
+    criar("span", `Usei: ${reais(usado)}`),
+    criar("span", `Ainda tenho: ${reais(total - usado)}`));
+  texto.className = "valores";
+  $("#resumo").replaceChildren(grafico, texto);
+}
+
+// Divide uma compra em n meses, sem perder centavos
+function parcelar(compra, n) {
+  const centavos = Math.round(Math.abs(compra.valor) * 100);
+  const base = Math.floor(centavos / n);
+  const [ano, mes, dia] = compra.data.split("-").map(Number);
+  const grupo = Date.now();
+  return Array.from({ length: n }, (_, i) => ({
+    ...compra,
+    grupo,
+    titulo: `${compra.titulo} (${i + 1}/${n})`,
+    valor: -(base + (i === 0 ? centavos - base * n : 0)) / 100,
+    // dia 28 no máximo, para existir em todos os meses
+    data: new Date(ano, mes - 1 + i, Math.min(dia, 28)).toLocaleDateString("en-CA")
+  }));
+}
 
 function mostrarCartoes(lancamentos) {
   const aberta = fatura(hoje());
@@ -81,7 +123,7 @@ function mostrarDia() {
   const lista = $("#dia");
   lista.innerHTML = "";
   const doDia = itens.filter(i => {
-    const agendado = i.tipo === "Tarefa" || i.tipo === "Estudo";
+    const agendado = ["Tarefa", "Estudo", "Faculdade"].includes(i.tipo);
     if (i.tipo === "Desejo") return false;
     return i.data === hoje() || (agendado && i.data < hoje() && !i.feito);
   });
@@ -104,6 +146,7 @@ function mostrarDia() {
     }
     let detalhe = CATEGORIAS[item.tipo].nome;
     if (financa) detalhe += ": " + reais(item.valor) + (item.conta ? " no " + item.conta : "") + (item.pessoa ? " (" + item.pessoa + ")" : "");
+    if (item.modo) detalhe += ": " + item.modo.toLowerCase();
     if (item.data < hoje()) detalhe += " (atrasado)";
     li.append(criar("span", item.titulo), criar("small", detalhe));
     lista.append(li);
@@ -159,15 +202,20 @@ function mostrar() {
   $("#nome").textContent = cat.nome;
   $("#titulo").placeholder = cat.dica;
   $("#dias").hidden = atual !== "Estudo";
-  $("#data").hidden = atual !== "Tarefa" && atual !== "Financa" && atual !== "Anotacao";
+  $("#modo").hidden = atual !== "Faculdade";
+  $("#data").hidden = atual !== "Faculdade" && atual !== "Tarefa" && atual !== "Anotacao";
   $("#conta").hidden = atual !== "Financa";
-  $("#forma").hidden = atual !== "Financa";
-  $("#pessoa").hidden = atual !== "Financa";
+  const entrada = atual === "Financa" && $("#lanc").value !== "Compra";
+  $("#lanc").hidden = atual !== "Financa";
+  $("#parcelas").hidden = atual !== "Financa" || entrada || $("#forma").value !== "credito";
+  for (const campo of ["#conta", "#forma", "#pessoa"]) $(campo).hidden = atual !== "Financa" || entrada;
+  $("#titulo").hidden = entrada;
+  $("#titulo").required = !entrada;
   $("#cartoes").hidden = atual !== "Financa";
   const desejo = atual === "Desejo";
   $("#valor").hidden = atual !== "Financa" && !desejo;
   $("#valor").required = atual === "Financa" || desejo;
-  $("#valor").placeholder = desejo ? "Quanto custa" : ($("#forma").value === "credito" ? "Valor da compra" : "Valor (gasto com -)");
+  $("#valor").placeholder = desejo ? "Quanto custa" : (entrada ? "Quanto recebi" : "Valor da compra");
   $("#guardado").hidden = !desejo;
   $("#categoria").hidden = atual !== "Anotacao";
 
@@ -176,12 +224,7 @@ function mostrar() {
   if (temData()) visiveis.sort((a, b) => a.data.localeCompare(b.data));
 
   if (atual === "Financa") {
-    // Compras no cartão entram na fatura, não no saldo
-    const daConta = daCategoria.filter(i => !ehCredito(i));
-    const saldo = daConta.filter(estaPago).reduce((soma, i) => soma + i.valor, 0);
-    const aPagar = daCategoria.filter(i => !estaPago(i) && (ehCredito(i) || i.valor < 0))
-      .reduce((soma, i) => soma + Math.abs(i.valor), 0);
-    $("#resumo").textContent = `Saldo em conta: ${reais(saldo)} | Falta pagar: ${reais(aPagar)}`;
+    mostrarResumo(daCategoria);
     mostrarCartoes(daCategoria);
   } else if (temData()) {
     const feitos = daCategoria.filter(i => i.feito).length;
@@ -235,7 +278,14 @@ function mostrar() {
         ? item.dias.map(d => NOMES_DIAS[d]).join(", ")
         : item.data.split("-").reverse().join("/");
       const atrasado = item.data < hoje() && !item.feito;
-      li.append(criar("small", atrasado ? dia + " (atrasado)" : dia));
+      if (item.modo) {
+        const dias = Math.round((new Date(item.data) - new Date(hoje())) / 86400000);
+        const prazo = dias === 0 ? "é hoje" : dias === 1 ? "falta 1 dia" : dias > 1 ? `faltam ${dias} dias` : "data passou";
+        const pronto = item.modo === "Prova" ? "Feita" : "Entregue";
+        li.append(criar("small", `${item.modo}, ${dia}, ${item.feito ? pronto : "Pendente, " + prazo}`));
+      } else {
+        li.append(criar("small", atrasado ? dia + " (atrasado)" : dia));
+      }
     }
     if (atual === "Financa") {
       const dia = item.data.split("-").reverse().join("/");
@@ -265,7 +315,11 @@ function mostrar() {
       li.append(quanto, guardar);
     }
     const apagar = criar("button", "Apagar");
-    apagar.addEventListener("click", () => { itens = itens.filter(o => o !== item); salvar(); });
+    apagar.addEventListener("click", () => {
+      if (item.grupo && !confirm("Apagar todas as parcelas desta compra?")) return;
+      itens = itens.filter(o => item.grupo ? o.grupo !== item.grupo : o !== item);
+      salvar();
+    });
     li.append(apagar);
     (atual === "Anotacao" ? quadro(item.categoria) : $("#lista")).append(li);
   }
@@ -273,19 +327,26 @@ function mostrar() {
 
 $("#formulario").addEventListener("submit", evento => {
   evento.preventDefault();
-  const titulo = $("#titulo").value.trim();
+  const lanc = atual === "Financa" ? $("#lanc").value : "";
+  const entrada = lanc === "Pagamento" || lanc === "Adiantamento";
+  const titulo = entrada ? lanc : $("#titulo").value.trim();
   if (!titulo) return;
   const dias = [...document.querySelectorAll("#dias input:checked")].map(c => Number(c.value));
   if (atual === "Estudo" && !dias.length) return alert("Escolha pelo menos um dia da semana.");
-  itens.push({ ...(atual === "Estudo" && { dias }), titulo, tipo: atual, data: $("#data").value || hoje(), valor: Number($("#valor").value), feito: false, pago: $("#forma").value === "debito",
-    forma: atual === "Financa" ? $("#forma").value : "",
-    pessoa: atual === "Financa" ? $("#pessoa").value.trim() : "", categoria: $("#categoria").value.trim() || undefined, guardado: Number($("#guardado").value), conta: atual === "Financa" ? $("#conta").value : "" });
+  const novo = ({ ...(atual === "Estudo" && { dias }), titulo, tipo: atual, data: $("#data").value || hoje(), valor: lanc ? (entrada ? 1 : -1) * Math.abs(Number($("#valor").value)) : Number($("#valor").value), feito: false, pago: entrada || $("#forma").value === "debito",
+    modo: atual === "Faculdade" ? $("#modo").value : "",
+    forma: entrada ? "debito" : atual === "Financa" ? $("#forma").value : "",
+    pessoa: lanc === "Compra" ? $("#pessoa").value.trim() : "", categoria: $("#categoria").value.trim() || undefined, guardado: Number($("#guardado").value), conta: lanc === "Compra" ? $("#conta").value : "" });
+  const n = lanc === "Compra" && $("#forma").value === "credito" ? Number($("#parcelas").value) : 1;
+  if (n === 1) itens.push(novo);
+  else parcelar(novo, n).forEach(parcela => itens.push(parcela));
   $("#formulario").reset();
   $("#data").value = hoje();
   salvar();
 });
 
 $("#forma").addEventListener("change", mostrar);
+$("#lanc").addEventListener("change", mostrar);
 $("#data").value = hoje();
 $("#data-hoje").textContent = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 mostrar();

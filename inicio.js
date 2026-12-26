@@ -1,11 +1,11 @@
 // Progresso do dia
 function mostrarProgresso(itens, dia) {
-  const doDia = itens.filter(i => (i.tipo === "Tarefa" || i.tipo === "Estudo") && i.data === dia);
+  const doDia = itens.filter(i => (i.tipo === "Tarefa" || i.tipo === "Estudo" || i.tipo === "Faculdade") && i.data === dia);
   const feitos = doDia.filter(i => i.feito).length;
   const porcento = doDia.length ? Math.round(feitos / doDia.length * 100) : 0;
   document.querySelector("#anel").style.setProperty("--p", porcento + "%");
   document.querySelector("#anel strong").textContent = porcento + "%";
-  document.querySelector("#feitas").textContent = `${feitos} de ${doDia.length} tarefas e estudos feitos`;
+  document.querySelector("#feitas").textContent = `${feitos} de ${doDia.length} itens de hoje feitos`;
 }
 
 // Cronômetro de foco
