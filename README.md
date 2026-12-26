@@ -1,6 +1,6 @@
 # Meu Dia
 
-App para organizar tarefas, estudos, finanças e anotações, feito com HTML, CSS e JavaScript.
+App para organizar tarefas, estudos, finanças, anotações e desejos, feito com HTML, CSS e JavaScript.
 
 - Adicionar, concluir e apagar itens
 - Categorias com saldo, busca e aviso de atraso

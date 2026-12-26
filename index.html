@@ -9,7 +9,7 @@
 </head>
 <body>
   <main>
-    <h1>Meu Dia</h1>
+    <h1>Olá, Giovana!</h1>
     <p id="data-hoje"></p>
     <nav id="catalogo" aria-label="Categorias"></nav>
 
@@ -35,7 +35,9 @@
         <input id="titulo" aria-label="Descrição" required>
         <input id="valor" type="number" step="0.01" aria-label="Valor (negativo para gasto)" placeholder="Valor (gasto com -)">
         <select id="conta" aria-label="Forma de pagamento"><option value="">Conta / dinheiro</option><option>Santander</option><option>Nubank</option></select>
+        <input id="guardado" type="number" step="0.01" min="0" aria-label="Quanto já guardou" placeholder="Já guardei">
         <input id="data" type="date" aria-label="Data">
+        <label id="campo-pago"><input id="pago" type="checkbox"> Já paguei / recebi</label>
         <button>Adicionar</button>
       </form>
       <input id="busca" type="search" aria-label="Buscar anotações" placeholder="Buscar anotações">
