@@ -32,7 +32,7 @@ export function montarAviso(itens: any[], hoje: string) {
     for (const cartao of ["Santander", "Nubank"]) {
       const total = vivos.filter((i) =>
         i.tipo === "Financa" && i.conta === cartao && (i.forma ? i.forma === "credito" : true) &&
-        !(i.pago ?? false) && fatura(i.data) === fechada
+        !i.quitado && fatura(i.data) === fechada
       ).reduce((soma, i) => soma + Math.abs(i.valor), 0);
       if (total > 0) {
         const valor = total.toFixed(2).replace(".", ",");

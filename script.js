@@ -92,31 +92,60 @@ function parcelar(compra, n) {
 
 function mostrarCartoes(lancamentos) {
   const aberta = fatura(hoje());
-  const diaHoje = Number(hoje().slice(8));
   $("#cartoes").innerHTML = "";
   for (const nome of CARTOES) {
-    const total = n => lancamentos
-      .filter(i => ehCredito(i) && i.conta === nome && fatura(i.data) === n && !estaPago(i))
-      .reduce((soma, i) => soma + Math.abs(i.valor), 0);
+    // Compras pagas continuam no total; só saem quando a fatura inteira é quitada
+    const doCartao = lancamentos.filter(i => ehCredito(i) && i.conta === nome && !i.quitado);
     const caixa = criar("div", "");
-    caixa.className = "cartao";
-    caixa.append(criar("h2", "Cartão " + nome),
-      criar("p", `Fatura aberta: ${reais(total(aberta))}`),
-      criar("small", `Fecha ${diaDoMes(aberta, 15)}, vence ${diaDoMes(aberta, 22)}`));
-    // Entre os dias 16 e 22 a fatura anterior está fechada e ainda vai vencer
-    if (diaHoje > 15 && diaHoje <= 22) {
-      caixa.append(criar("p", `Fatura fechada: ${reais(total(aberta - 1))}, vence ${diaDoMes(aberta - 1, 22)}`));
-    }
-    // Quanto cada pessoa deve na fatura aberta
-    const porPessoa = {};
-    for (const i of lancamentos) {
-      if (ehCredito(i) && i.conta === nome && fatura(i.data) === aberta && !estaPago(i)) {
-        const quem = i.pessoa || "Eu";
-        porPessoa[quem] = (porPessoa[quem] || 0) + Math.abs(i.valor);
+    caixa.className = "cartao " + nome.toLowerCase();
+    const cabecalho = criar("h2", "");
+    cabecalho.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg>';
+    cabecalho.append(nome);
+    caixa.append(cabecalho);
+
+    // Faturas já fechadas que ainda não foram quitadas, e depois a aberta
+    const anteriores = [...new Set(doCartao.map(i => fatura(i.data)).filter(n => n < aberta))].sort((a, b) => a - b);
+    for (const n of [...anteriores, aberta]) {
+      const compras = doCartao.filter(i => fatura(i.data) === n);
+      const total = compras.reduce((soma, i) => soma + Math.abs(i.valor), 0);
+      caixa.append(criar("p", `Fatura ${n === aberta ? "aberta" : "fechada"}: ${reais(total)}`),
+        criar("small", `Fecha ${diaDoMes(n, 15)}, vence ${diaDoMes(n, 22)}`));
+
+      // Uma caixinha para cada pessoa
+      const porPessoa = {};
+      for (const i of compras) {
+        // Sem nome, "Eu" e "Giovana" são a mesma pessoa; maiúsculas não separam nomes
+        const quem = ehMeu(i) ? "Giovana" : i.pessoa.trim();
+        const chave = quem.toLowerCase();
+        porPessoa[chave] ??= { quem, valor: 0 };
+        porPessoa[chave].valor += Math.abs(i.valor);
       }
-    }
-    for (const [quem, valor] of Object.entries(porPessoa)) {
-      caixa.append(criar("p", `${quem}: ${reais(valor)}`));
+      const pessoas = criar("div", "");
+      pessoas.className = "pessoas";
+      for (const { quem, valor } of Object.values(porPessoa)) {
+        const caixinha = criar("div", "");
+        caixinha.className = "pessoa";
+        caixinha.append(criar("span", quem), criar("strong", reais(valor)));
+        pessoas.append(caixinha);
+      }
+      caixa.append(pessoas);
+
+      if (!compras.length) continue;
+      const rotulo = criar("label", " Paguei a fatura");
+      rotulo.className = "quitar";
+      const marca = document.createElement("input");
+      marca.type = "checkbox";
+      marca.addEventListener("change", () => {
+        if (!confirm(`Pagou a fatura de ${diaDoMes(n, 22)} do ${nome} (${reais(total)})? As compras dela saem da lista.`)) {
+          marca.checked = false;
+          return;
+        }
+        // Somem da tela, mas continuam no "Usei" do mês: o dinheiro foi gasto
+        for (const compra of compras) Object.assign(compra, { quitado: true, pago: true });
+        salvar();
+      });
+      rotulo.prepend(marca);
+      caixa.append(rotulo);
     }
     $("#cartoes").append(caixa);
   }
@@ -131,7 +160,7 @@ function mostrarDia() {
   lista.innerHTML = "";
   const doDia = itens.filter(i => {
     const agendado = ["Tarefa", "Estudo", "Faculdade"].includes(i.tipo);
-    if (i.tipo === "Desejo") return false;
+    if (i.tipo === "Desejo" || i.quitado) return false;
     return i.data === hoje() || (agendado && i.data && i.data < hoje() && !i.feito);
   });
   if (!doDia.length) lista.append(criar("li", "Nada marcado para hoje."));
@@ -229,7 +258,7 @@ function mostrar() {
   $("#categoria").hidden = atual !== "Anotacao";
 
   const daCategoria = itens.filter(i => i.tipo === atual);
-  const visiveis = [...daCategoria];
+  const visiveis = daCategoria.filter(i => !i.quitado);
   if (temData()) visiveis.sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999"));
 
   if (atual === "Financa") {
