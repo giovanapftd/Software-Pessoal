@@ -111,25 +111,6 @@ function mostrarCartoes(lancamentos) {
       caixa.append(criar("p", `Fatura ${n === aberta ? "aberta" : "fechada"}: ${reais(total)}`),
         criar("small", `Fecha ${diaDoMes(n, 15)}, vence ${diaDoMes(n, 22)}`));
 
-      // Uma caixinha para cada pessoa
-      const porPessoa = {};
-      for (const i of compras) {
-        // Sem nome, "Eu" e "Giovana" são a mesma pessoa; maiúsculas não separam nomes
-        const quem = ehMeu(i) ? "Giovana" : i.pessoa.trim();
-        const chave = quem.toLowerCase();
-        porPessoa[chave] ??= { quem, valor: 0 };
-        porPessoa[chave].valor += Math.abs(i.valor);
-      }
-      const pessoas = criar("div", "");
-      pessoas.className = "pessoas";
-      for (const { quem, valor } of Object.values(porPessoa)) {
-        const caixinha = criar("div", "");
-        caixinha.className = "pessoa";
-        caixinha.append(criar("span", quem), criar("strong", reais(valor)));
-        pessoas.append(caixinha);
-      }
-      caixa.append(pessoas);
-
       if (!compras.length) continue;
       const rotulo = criar("label", " Paguei a fatura");
       rotulo.className = "quitar";
@@ -160,7 +141,7 @@ function mostrarDia() {
   lista.innerHTML = "";
   const doDia = itens.filter(i => {
     const agendado = ["Tarefa", "Estudo", "Faculdade"].includes(i.tipo);
-    if (i.tipo === "Desejo" || i.quitado) return false;
+    if (i.tipo === "Desejo" || i.tipo === "Financa") return false;
     return i.data === hoje() || (agendado && i.data && i.data < hoje() && !i.feito);
   });
   if (!doDia.length) lista.append(criar("li", "Nada marcado para hoje."));
@@ -274,6 +255,27 @@ function mostrar() {
   }
 
   $("#lista").innerHTML = "";
+  $("#lista").classList.toggle("por-pessoa", atual === "Financa");
+  const caixasPessoas = {};
+  // Uma caixinha por pessoa; o total soma o crédito das faturas aberta e fechadas
+  function caixaDa(item) {
+    const entrada = item.valor > 0 && !ehCredito(item);
+    const quem = entrada ? "Entradas" : ehMeu(item) ? "Giovana" : item.pessoa.trim();
+    const chave = quem.toLowerCase();
+    if (!caixasPessoas[chave]) {
+      const caixa = criar("li", "");
+      caixa.className = "pessoa";
+      const total = criar("strong", "");
+      const compras = document.createElement("ul");
+      caixa.append(criar("h2", quem), total, compras);
+      $("#lista").append(caixa);
+      caixasPessoas[chave] = { total, compras, soma: 0, entrada };
+    }
+    const dona = caixasPessoas[chave];
+    if (entrada || (ehCredito(item) && fatura(item.data) <= fatura(hoje()))) dona.soma += Math.abs(item.valor);
+    dona.total.textContent = (dona.entrada ? "Recebido: " : "Na fatura: ") + reais(dona.soma);
+    return dona.compras;
+  }
   const quadros = {};
   $("#categorias").innerHTML = "";
   function quadro(nome = "Sem categoria") {
@@ -328,7 +330,16 @@ function mostrar() {
     }
     if (atual === "Financa") {
       const dia = item.data.split("-").reverse().join("/");
-      li.append(criar("small", [item.conta, item.forma && (ehCredito(item) ? "crédito" : "débito"), item.pessoa, dia].filter(Boolean).join(", ")), criar("strong", reais(item.valor)));
+      li.classList.add("compra");
+      const detalhe = criar("small", "");
+      if (item.conta) {
+        const banco = criar("b", item.conta);
+        banco.className = item.conta.toLowerCase();
+        detalhe.append(banco, ehCredito(item) ? `crédito, vence ${diaDoMes(fatura(item.data), 22)}` : `débito, ${dia}`);
+      } else {
+        detalhe.textContent = dia;
+      }
+      li.append(detalhe, criar("strong", reais(item.valor)));
     }
     if (desejo) {
       const falta = Math.max(0, item.valor - item.guardado);
@@ -360,7 +371,8 @@ function mostrar() {
       salvar();
     });
     li.append(apagar);
-    (atual === "Anotacao" ? quadro(item.categoria) : $("#lista")).append(li);
+    const destino = atual === "Anotacao" ? quadro(item.categoria) : atual === "Financa" ? caixaDa(item) : $("#lista");
+    destino.append(li);
   }
 }
 
