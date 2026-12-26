@@ -46,8 +46,14 @@ const diaDoMes = (n, dia) => `${dia}/${String(n % 12 + 1).padStart(2, "0")}`;
 // Resumo do mês: só conta o que é meu, não o que outra pessoa vai pagar
 const ehMeu = i => ["", "eu", "giovana"].includes((i.pessoa || "").toLowerCase());
 
+// O resumo zera todo dia 10: cada período vai do dia 10 ao dia 9 do mês seguinte
+function periodo(data) {
+  const [ano, mes, dia] = data.split("-").map(Number);
+  return ano * 12 + mes - 1 - (dia < 10 ? 1 : 0);
+}
+
 function mostrarResumo(lancamentos) {
-  const doMes = lancamentos.filter(i => i.data.slice(0, 7) === hoje().slice(0, 7));
+  const doMes = lancamentos.filter(i => periodo(i.data) === periodo(hoje()));
   const soma = lista => lista.reduce((total, i) => total + Math.abs(i.valor), 0);
   const entradas = doMes.filter(i => i.valor > 0 && !ehCredito(i));
   const total = soma(entradas);
@@ -69,8 +75,25 @@ function mostrarResumo(lancamentos) {
   const recebido = nome => soma(entradas.filter(i => i.titulo === nome));
   const pagamento = recebido("Pagamento");
   const vale = Math.min(440, pagamento);
-  texto.append(criar("small",
-    `Pagamento: ${reais(pagamento - vale)} · Vale Transporte: ${reais(vale)} · Adiantamento: ${reais(recebido("Adiantamento"))}`));
+  // "×" apaga o último valor lançado daquele tipo no mês
+  function botaoApagar(nome) {
+    const ultimo = entradas.filter(i => i.titulo === nome).at(-1);
+    if (!ultimo) return "";
+    const botao = criar("button", "×");
+    botao.type = "button";
+    botao.className = "tirar";
+    botao.setAttribute("aria-label", "Apagar " + nome);
+    botao.addEventListener("click", () => {
+      if (!confirm(`Apagar ${nome} de ${reais(ultimo.valor)}?`)) return;
+      itens = itens.filter(i => i !== ultimo);
+      salvar();
+    });
+    return botao;
+  }
+  const letrinhas = criar("small", "");
+  letrinhas.append(`Pagamento: ${reais(pagamento - vale)}`, botaoApagar("Pagamento"),
+    ` · Vale Transporte: ${reais(vale)} · Adiantamento: ${reais(recebido("Adiantamento"))}`, botaoApagar("Adiantamento"));
+  texto.append(letrinhas);
   $("#resumo").replaceChildren(grafico, texto);
 }
 
@@ -239,7 +262,8 @@ function mostrar() {
   $("#categoria").hidden = atual !== "Anotacao";
 
   const daCategoria = itens.filter(i => i.tipo === atual);
-  const visiveis = daCategoria.filter(i => !i.quitado);
+  // O que entrou (pagamento, adiantamento) aparece só no resumo lá em cima
+  const visiveis = daCategoria.filter(i => !i.quitado && !(atual === "Financa" && i.valor > 0 && !ehCredito(i)));
   if (temData()) visiveis.sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999"));
 
   if (atual === "Financa") {
@@ -259,8 +283,7 @@ function mostrar() {
   const caixasPessoas = {};
   // Uma caixinha por pessoa; o total soma o crédito das faturas aberta e fechadas
   function caixaDa(item) {
-    const entrada = item.valor > 0 && !ehCredito(item);
-    const quem = entrada ? "Entradas" : ehMeu(item) ? "Giovana" : item.pessoa.trim();
+    const quem = ehMeu(item) ? "Giovana" : item.pessoa.trim();
     const chave = quem.toLowerCase();
     if (!caixasPessoas[chave]) {
       const caixa = criar("li", "");
@@ -269,11 +292,11 @@ function mostrar() {
       const compras = document.createElement("ul");
       caixa.append(criar("h2", quem), total, compras);
       $("#lista").append(caixa);
-      caixasPessoas[chave] = { total, compras, soma: 0, entrada };
+      caixasPessoas[chave] = { total, compras, soma: 0 };
     }
     const dona = caixasPessoas[chave];
-    if (entrada || (ehCredito(item) && fatura(item.data) <= fatura(hoje()))) dona.soma += Math.abs(item.valor);
-    dona.total.textContent = (dona.entrada ? "Recebido: " : "Na fatura: ") + reais(dona.soma);
+    if (ehCredito(item) && fatura(item.data) <= fatura(hoje())) dona.soma += Math.abs(item.valor);
+    dona.total.textContent = "Na fatura: " + reais(dona.soma);
     return dona.compras;
   }
   const quadros = {};

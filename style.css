@@ -105,3 +105,4 @@ li.compra label { grid-area: 3 / 1; align-self: center; }
 li.compra button { grid-area: 3 / 2; padding: 5px 12px; font-size: .85rem; }
 b.nubank { color: #b57bff; }
 b.santander { color: #ff4d4f; }
+#resumo .tirar { padding: 0 6px; margin-left: 4px; font-size: .8rem; line-height: 1.3; }
