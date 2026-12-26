@@ -19,6 +19,7 @@ const temData = () => ["Tarefa", "Estudo", "Faculdade"].includes(atual);
 function salvar() {
   localStorage.setItem(CHAVE, JSON.stringify(itens));
   mostrar();
+  window.aoSalvar?.(); // envia para a nuvem (sync.js)
 }
 
 function criar(tag, texto) {

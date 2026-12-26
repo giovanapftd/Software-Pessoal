@@ -14,6 +14,15 @@
   <main>
     <h1>Olá, Giovana!</h1>
     <p id="data-hoje"></p>
+    <div id="sync">
+      <form id="sync-form">
+        <input id="sync-email" type="email" placeholder="E-mail" aria-label="E-mail" autocomplete="username" required>
+        <input id="sync-senha" type="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" required>
+        <button>Entrar</button>
+      </form>
+      <button id="sync-sair" type="button" hidden>Sair</button>
+      <small id="sync-status" role="status"></small>
+    </div>
     <nav id="catalogo" aria-label="Categorias"></nav>
 
     <div id="inicio">
@@ -59,6 +68,8 @@
   </main>
   <script src="inicio.js"></script>
   <script src="script.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="sync.js"></script>
   <script>if ("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js");</script>
 </body>
 </html>

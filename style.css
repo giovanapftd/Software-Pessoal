@@ -69,3 +69,9 @@ li.quadro { display: block; border: 0; background: var(--vinho); border-radius: 
 #resumo .valores { display: grid; gap: 6px; color: var(--branco); }
 #resumo .valores strong { font-size: 1.5rem; }
 #resumo .valores small { font-size: .8rem; color: var(--rosa); }
+
+/* Login e sincronização */
+#sync { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: -12px 0 24px; }
+#sync form { margin: 0; }
+#sync input, #sync button { padding: 7px 12px; font-size: .9rem; }
+#sync small { color: var(--rosa); }
