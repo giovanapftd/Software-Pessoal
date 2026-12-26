@@ -47,6 +47,8 @@ input[type="checkbox"] { width: 20px; height: 20px; margin: 0; vertical-align: -
 #cartoes p { margin: 8px 0 0; }
 form { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0; }
 #titulo { flex: 1 1 260px; }
+#campo-sem-data { display: flex; align-items: center; gap: 8px; }
+#data:disabled { opacity: .4; }
 #dias { width: 100%; justify-content: flex-start; margin: 0; }
 #dias label { padding: 8px 14px; border: 1px solid var(--linha); border-radius: 10px; }
 

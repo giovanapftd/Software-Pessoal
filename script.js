@@ -132,7 +132,7 @@ function mostrarDia() {
   const doDia = itens.filter(i => {
     const agendado = ["Tarefa", "Estudo", "Faculdade"].includes(i.tipo);
     if (i.tipo === "Desejo") return false;
-    return i.data === hoje() || (agendado && i.data < hoje() && !i.feito);
+    return i.data === hoje() || (agendado && i.data && i.data < hoje() && !i.feito);
   });
   if (!doDia.length) lista.append(criar("li", "Nada marcado para hoje."));
   for (const item of doDia) {
@@ -211,6 +211,8 @@ function mostrar() {
   $("#dias").hidden = atual !== "Estudo";
   $("#modo").hidden = atual !== "Faculdade";
   $("#data").hidden = atual !== "Faculdade" && atual !== "Tarefa" && atual !== "Anotacao";
+  $("#campo-sem-data").hidden = $("#data").hidden;
+  $("#data").disabled = $("#sem-data").checked;
   $("#conta").hidden = atual !== "Financa";
   const entrada = atual === "Financa" && $("#lanc").value !== "Compra";
   $("#lanc").hidden = atual !== "Financa";
@@ -228,7 +230,7 @@ function mostrar() {
 
   const daCategoria = itens.filter(i => i.tipo === atual);
   const visiveis = [...daCategoria];
-  if (temData()) visiveis.sort((a, b) => a.data.localeCompare(b.data));
+  if (temData()) visiveis.sort((a, b) => (a.data || "9999").localeCompare(b.data || "9999"));
 
   if (atual === "Financa") {
     mostrarResumo(daCategoria);
@@ -283,13 +285,14 @@ function mostrar() {
     if (temData()) {
       const dia = item.dias
         ? item.dias.map(d => NOMES_DIAS[d]).join(", ")
-        : item.data.split("-").reverse().join("/");
-      const atrasado = item.data < hoje() && !item.feito;
+        : item.data ? item.data.split("-").reverse().join("/") : "Sem data";
+      const atrasado = item.data && item.data < hoje() && !item.feito;
       if (item.modo) {
         const dias = Math.round((new Date(item.data) - new Date(hoje())) / 86400000);
         const prazo = dias === 0 ? "é hoje" : dias === 1 ? "falta 1 dia" : dias > 1 ? `faltam ${dias} dias` : "data passou";
+        const situacao = item.data ? "Pendente, " + prazo : "Pendente";
         const pronto = item.modo === "Prova" ? "Feita" : "Entregue";
-        li.append(criar("small", `${item.modo}, ${dia}, ${item.feito ? pronto : "Pendente, " + prazo}`));
+        li.append(criar("small", `${item.modo}, ${dia}, ${item.feito ? pronto : situacao}`));
       } else {
         li.append(criar("small", atrasado ? dia + " (atrasado)" : dia));
       }
@@ -340,7 +343,7 @@ $("#formulario").addEventListener("submit", evento => {
   if (!titulo) return;
   const dias = [...document.querySelectorAll("#dias input:checked")].map(c => Number(c.value));
   if (atual === "Estudo" && !dias.length) return alert("Escolha pelo menos um dia da semana.");
-  const novo = ({ ...(atual === "Estudo" && { dias }), titulo, tipo: atual, data: $("#data").value || hoje(), valor: lanc ? (entrada ? 1 : -1) * Math.abs(Number($("#valor").value)) : Number($("#valor").value), feito: false, pago: entrada || $("#forma").value === "debito",
+  const novo = ({ ...(atual === "Estudo" && { dias }), titulo, tipo: atual, data: $("#data").disabled && !$("#data").hidden ? "" : $("#data").value || hoje(), valor: lanc ? (entrada ? 1 : -1) * Math.abs(Number($("#valor").value)) : Number($("#valor").value), feito: false, pago: entrada || $("#forma").value === "debito",
     modo: atual === "Faculdade" ? $("#modo").value : "",
     forma: entrada ? "debito" : atual === "Financa" ? $("#forma").value : "",
     pessoa: lanc === "Compra" ? $("#pessoa").value.trim() : "", categoria: $("#categoria").value.trim() || undefined, guardado: Number($("#guardado").value), conta: lanc === "Compra" ? $("#conta").value : "" });
@@ -354,6 +357,7 @@ $("#formulario").addEventListener("submit", evento => {
 
 $("#forma").addEventListener("change", mostrar);
 $("#lanc").addEventListener("change", mostrar);
+$("#sem-data").addEventListener("change", mostrar);
 $("#data").value = hoje();
 $("#data-hoje").textContent = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
 mostrar();

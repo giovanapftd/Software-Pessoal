@@ -19,7 +19,7 @@ export function montarAviso(itens: any[], hoje: string) {
     .map((i) => (i.modo ? `${i.modo} de ${i.titulo}` : i.titulo)));
   juntar("Amanhã", pendentes.filter((i) => i.tipo === "Faculdade" && i.data === amanha)
     .map((i) => `${i.modo} de ${i.titulo}`));
-  juntar("Atrasado", pendentes.filter((i) => i.data < hoje).map((i) => i.titulo));
+  juntar("Atrasado", pendentes.filter((i) => i.data && i.data < hoje).map((i) => i.titulo));
   juntar("Anotações", vivos.filter((i) => i.tipo === "Anotacao" && i.data === hoje).map((i) => i.titulo));
 
   // Cartões fecham dia 15 e vencem dia 22: avisa dia 20 e dia 22
